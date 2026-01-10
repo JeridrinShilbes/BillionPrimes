@@ -4,26 +4,27 @@
 #include <stdbool.h>
 #include <math.h>
 
-#define BITS 8000
+#define BITS 15000000000
+
+
+typedef uint64_t big;
 
 uint8_t* init(uint64_t bits);
 bool peekbit(uint8_t* arr,uint64_t target);
 void setb(uint8_t* arr,uint64_t address);
 void displayResult(uint8_t* arr);
 bool isprime(uint64_t  n);
+void Esieve(uint8_t* arr);
+uint64_t isqrt(uint64_t n);
+void lastPrimes(uint8_t* arr,big target);
 
 int main()
 {
     uint8_t* arr;
     arr=init(BITS);
-    for(uint64_t i=2;i<BITS;i++)
-    {
-        if(isprime(i))
-        {
-            setb(arr,i);
-        }
-    }
-    displayResult(arr);
+    Esieve(arr);
+    // displayResult(arr);
+    lastPrimes(arr,20);
 }
 
 //function to initialise the bit array
@@ -60,15 +61,31 @@ bool peekbit(uint8_t* arr,uint64_t target)
 void displayResult(uint8_t* arr)
 {
     FILE* fp=fopen("log.txt","w");
-    for(uint64_t i=0;i<BITS;i++)
+    big lastBit=BITS;
+    for(big i=0;i<BITS;i++)
+    {
+        if(!peekbit(arr,i))
         {
-            if(peekbit(arr,i))
-            {
-                fprintf(fp,",%llu ",i);
-            }
-            if(!i%1000 && i)fprintf(fp,"\n");
+            fprintf(fp,",%llu ",i);
         }
+        if(!i%1000 && i)fprintf(fp,"\n");
+    }
     fclose(fp);
+}
+//funciton to print last primes nu
+void lastPrimes(uint8_t* arr,big target)
+{
+    FILE* fp=fopen("lastprimes.txt","w");
+    fprintf(fp,"last primes: \n");
+    big printed=0;
+    big lastBit=BITS;
+    while(printed<target)
+    {
+        while(peekbit(arr,--lastBit));
+        printed++;
+        fprintf(fp,"%llu : %llu\n",printed , lastBit);
+    }
+    fclose(fp);    
 }
 //temp functin to check if num is prime
 bool isprime(uint64_t n)
@@ -79,4 +96,41 @@ bool isprime(uint64_t n)
         if(!(n%i))return false;
     }
     return true;
+}
+
+void Esieve(uint8_t* arr)
+{
+    big currentPrime=2;
+    uint64_t endPoint=isqrt(BITS);
+    if(endPoint*endPoint < BITS)endPoint++;
+    while(currentPrime<endPoint)
+    {
+        big cursor=2*currentPrime;
+        while(cursor<BITS)
+        {
+            setb(arr,cursor);
+            cursor+=currentPrime;
+        }
+        while(++currentPrime<BITS && peekbit(arr,currentPrime));
+    }
+}
+
+
+uint64_t isqrt(uint64_t n) {
+    uint64_t x = 0;
+    uint64_t bit = 1ULL << 62; 
+
+    while (bit > n)
+        bit >>= 2;
+
+    while (bit != 0) {
+        if (n >= x + bit) {
+            n -= x + bit;
+            x = (x >> 1) + bit;
+        } else {
+            x >>= 1;
+        }
+        bit >>= 2;
+    }
+    return x;
 }
